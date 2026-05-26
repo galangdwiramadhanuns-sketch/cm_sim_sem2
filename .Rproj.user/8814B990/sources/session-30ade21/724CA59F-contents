@@ -1,0 +1,693 @@
+---
+title: "Analisis Preferensi Genre Film Berdasarkan Negara dan Segmen Usia"
+author: "Galang Dwi Ramadhan | M0725040 | CM1 — SIM 2025B"
+date: "Batas Pengumpulan Tugas : `r Sys.Date()`"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    toc_depth: 2
+    code_folding: show
+    number_sections: false
+---
+
+```{css, echo=FALSE}
+/* ── Font: Segoe UI (sistem) · Inter · sans-serif ── */
+
+/* ── Spiderman × Microsoft Palette ──
+   Merah  : #D52B1E  (Spiderman red)
+   Biru   : #0F3D91  (Spiderman blue / Microsoft blue)
+   Hitam  : #1a1a1a
+   Putih  : #ffffff
+   Abu    : #f5f5f5 / #e8e8e8
+──────────────────────────────────── */
+
+:root {
+  --sp-red    : #D52B1E;
+  --sp-blue   : #0F3D91;
+  --sp-black  : #1a1a1a;
+  --sp-light  : #f5f5f5;
+  --sp-border : #e0e0e0;
+  --sp-red-lt : #fdf0ef;
+  --sp-blue-lt: #eef2fb;
+}
+
+/* ── Reset & Base ── */
+body {
+  font-family: 'Segoe UI', 'Inter', sans-serif;
+  font-size: 15px;
+  color: var(--sp-black);
+  background-color: #ffffff;
+  line-height: 1.7;
+}
+
+/* ── Headings Microsoft-style ── */
+h1 { font-size: 32px; font-weight: 700; color: var(--sp-black); border: none; margin-top: 48px; }
+h2 { font-size: 22px; font-weight: 600; color: var(--sp-blue);  margin-top: 36px; padding-bottom: 8px; border-bottom: 3px solid var(--sp-red); }
+h3 { font-size: 17px; font-weight: 600; color: var(--sp-black); margin-top: 24px; }
+
+/* ── TOC ── */
+#TOC {
+  background: var(--sp-light);
+  border-left: 4px solid var(--sp-red);
+  border-radius: 0 8px 8px 0;
+  padding: 16px 20px;
+  font-size: 13.5px;
+}
+#TOC ul { padding-left: 16px; }
+#TOC a  { color: var(--sp-blue); text-decoration: none; }
+#TOC a:hover { color: var(--sp-red); }
+
+/* ── Hero Banner ── */
+.hero {
+  background: linear-gradient(135deg, var(--sp-black) 0%, var(--sp-blue) 55%, var(--sp-red) 100%);
+  color: #fff;
+  padding: 52px 40px;
+  border-radius: 12px;
+  margin-bottom: 40px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 18px,
+    rgba(255,255,255,0.03) 18px,
+    rgba(255,255,255,0.03) 20px
+  );
+}
+.hero h1 { color: #fff; font-size: 30px; margin: 0 0 10px; border: none; }
+.hero p  { margin: 0; opacity: 0.85; font-size: 15px; }
+.hero .badge {
+  display: inline-block;
+  background: var(--sp-red);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 14px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+  margin-bottom: 14px;
+}
+
+/* ── Section Divider ── */
+hr {
+  border: none;
+  border-top: 2px solid var(--sp-border);
+  margin: 40px 0;
+}
+
+/* ── Info Boxes ── */
+.box-insight {
+  background: var(--sp-blue-lt);
+  border-left: 5px solid var(--sp-blue);
+  padding: 14px 18px;
+  margin: 16px 0;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+}
+.box-warning {
+  background: var(--sp-red-lt);
+  border-left: 5px solid var(--sp-red);
+  padding: 14px 18px;
+  margin: 16px 0;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+}
+.box-success {
+  background: #eefaf4;
+  border-left: 5px solid #107c41;
+  padding: 14px 18px;
+  margin: 16px 0;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+}
+
+/* ── Metric Cards ── */
+.card-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 20px 0; }
+.card {
+  background: #fff;
+  border: 1.5px solid var(--sp-border);
+  border-radius: 10px;
+  padding: 20px 24px;
+  flex: 1 1 160px;
+  min-width: 140px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  text-align: center;
+}
+.card-val {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--sp-blue);
+  display: block;
+}
+.card-lbl {
+  font-size: 12px;
+  color: #666;
+  margin-top: 4px;
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ── Tables ── */
+table.table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+table.table thead tr {
+  background: var(--sp-blue);
+  color: #fff;
+}
+table.table thead th { padding: 10px 14px; font-weight: 600; }
+table.table tbody td { padding: 9px 14px; border-bottom: 1px solid var(--sp-border); }
+table.table tbody tr:hover { background: var(--sp-blue-lt); }
+
+/* ── Code Chunks ── */
+pre {
+  background: #111827;
+  color: #e5e7eb;
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 13px;
+  border-left: 4px solid var(--sp-red);
+}
+code { font-size: 13px; }
+
+/* ── Pill Tag ── */
+.pill {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--sp-red);
+  color: #fff;
+  margin-right: 4px;
+}
+
+/* ── Section label ── */
+.sec-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--sp-red);
+  margin-bottom: 4px;
+}
+```
+
+<!-- ═══════════════════════════════════════════ HERO ══ -->
+<div class="hero">
+  <div class="badge">SIM · CM1 · 2025B</div>
+  <h1>🕷️ Analisis Preferensi Genre Film</h1>
+  <p>Eksplorasi Data Rental DVD Sakila — Negara, Genre &amp; Segmen Usia Penonton</p>
+  <p style="margin-top:10px; opacity:0.7; font-size:13px;">Galang Dwi Ramadhan &nbsp;|&nbsp; M0725040 &nbsp;|&nbsp; Kelas B</p>
+</div>
+
+---
+
+# Pendahuluan
+
+<p class="sec-label">Latar Belakang</p>
+
+**Insight yang dianalisis:** Bagaimana preferensi genre film dan kecenderungan usia penonton — diproksikan melalui rating MPAA — bervariasi antar negara asal pelanggan?
+
+**Deskripsi Insight yang dianalisis:** Preferensi film setiap penonton dapat berbeda-beda berdasarkan pengalaman dan karakteristik psikologis mereka (Nugraha et al., nd.). Masyarakat dengan wilayah asal yang berbeda memiliki kondisi psikologis yang berbeda (McMahan, 2022). Hal itu mengindikasikan perbedaan preferensi film penonton di setiap penjuru dunia. Data preferensi film ini dibutuhkan oleh industri film untuk menentukan genre film yang akan mereka tayangkan di suatu wilayah, agar pemasaran film dapat menjadi lebih efektif. Oleh karena itu, analisis database sakila ini dibutuhkan untuk mengetahui preferensi genre film dan kecenderungan usia penonton dari negara asal pelanggan.  
+
+**Tujuan analisis:**
+
+1. Mengetahui distribusi genre dan rating film yang paling banyak disewa secara global maupun per negara
+2. Mengukur kecenderungan usia penonton melalui **Age Index** berbasis rating MPAA
+3. Membandingkan Age Index antar negara dan menemukan pola segmen penonton
+
+## Rating MPAA dan Bobot Age Index
+
+| Rating | Keterangan | Skor |
+|:------:|:-----------|:----:|
+| G      | General Audiences — Semua umur  | 1 |
+| PG     | Parental Guidance — Remaja awal | 2 |
+| PG-13  | Parents Strongly Cautioned — Remaja | 3 |
+| R      | Restricted — Dewasa (17+)       | 4 |
+| NC-17  | Adults Only — Dewasa penuh      | 5 |
+
+**Formula Age Index (AI):**
+
+$$
+AI = \frac{\displaystyle\sum_{i=1}^{n} \bigl( skor_i \times rental_i \bigr)}{\displaystyle\sum_{i=1}^{n} rental_i}
+$$
+
+**Klasifikasi segmen:**
+
+$$
+\text{Segmen} =
+\begin{cases}
+\text{Muda}     & \text{jika } AI < 2{,}5 \\
+\text{Campuran} & \text{jika } 2{,}5 \leq AI < 3{,}5 \\
+\text{Dewasa}   & \text{jika } AI \geq 3{,}5
+\end{cases}
+$$
+
+<div class="box-warning">
+⚠️ <strong>Catatan metodologis:</strong> Rating MPAA digunakan sebagai <em>proksi</em> usia penonton, bukan usia asli pelanggan.
+</div>
+
+---
+
+```{r setup, include=FALSE}
+library(DBI)
+library(RMySQL)
+library(tidyverse)
+library(kableExtra)
+library(scales)
+
+theme_set(theme_minimal(base_family = "sans"))
+
+knitr::opts_chunk$set(
+  echo    = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.width  = 10,
+  fig.height = 6
+)
+```
+
+```{r data-prep, include=FALSE}
+con <- dbConnect(
+  RMySQL::MySQL(),
+  host     = "localhost",
+  user     = "root",
+  password = "21gal09lang06MySQL",
+  dbname   = "sakila",
+  port     = 3306
+)
+
+query <- "
+SELECT
+  co.country         AS negara,
+  cat.name           AS genre,
+  f.rating           AS rating,
+  COUNT(r.rental_id) AS total_rental,
+  SUM(p.amount)      AS revenue
+FROM rental r
+  JOIN inventory     i   USING (inventory_id)
+  JOIN film          f   USING (film_id)
+  JOIN film_category fc  USING (film_id)
+  JOIN category      cat USING (category_id)
+  JOIN customer      cu  USING (customer_id)
+  JOIN payment       p   ON r.rental_id = p.rental_id
+  JOIN address       a   ON cu.address_id = a.address_id
+  JOIN city          ci  USING (city_id)
+  JOIN country       co  USING (country_id)
+GROUP BY co.country, cat.name, f.rating
+ORDER BY co.country, cat.name, f.rating
+"
+
+df_raw <- dbGetQuery(con, query)
+dbDisconnect(con)
+
+rating_map <- tibble(
+  rating = c("G", "PG", "PG-13", "R", "NC-17"),
+  skor   = c(1L,   2L,    3L,    4L,    5L)
+)
+
+warna_rating <- c(
+  "G"     = "#2ecc71",
+  "PG"    = "#3498db",
+  "PG-13" = "#9b59b6",
+  "R"     = "#e67e22",
+  "NC-17" = "#D52B1E"
+)
+
+warna_segmen <- c(
+  "Muda"     = "#2ecc71",
+  "Campuran" = "#0F3D91",
+  "Dewasa"   = "#D52B1E"
+)
+
+df <- df_raw %>%
+  mutate(
+    total_rental = as.numeric(total_rental),
+    revenue      = as.numeric(revenue),
+    rating       = as.character(rating)
+  ) %>%
+  left_join(rating_map, by = "rating") %>%
+  filter(!is.na(skor), !is.na(total_rental), total_rental > 0)
+
+if (nrow(df) == 0) stop("Data kosong. Periksa koneksi database dan query.")
+
+df_negara <- df %>%
+  group_by(negara) %>%
+  summarise(
+    total_rental = sum(total_rental, na.rm = TRUE),
+    revenue      = sum(revenue,      na.rm = TRUE),
+    age_index    = sum(skor * total_rental, na.rm = TRUE) /
+                   sum(total_rental,        na.rm = TRUE),
+    .groups = "drop"
+  )
+
+top_genre_tbl <- df %>%
+  group_by(negara, genre) %>%
+  summarise(jumlah = sum(total_rental), .groups = "drop") %>%
+  group_by(negara) %>%
+  slice_max(jumlah, n = 1, with_ties = FALSE) %>%
+  ungroup()
+
+top_rating_tbl <- df %>%
+  group_by(negara, rating) %>%
+  summarise(jumlah = sum(total_rental), .groups = "drop") %>%
+  group_by(negara) %>%
+  slice_max(jumlah, n = 1, with_ties = FALSE) %>%
+  ungroup()
+
+df_negara <- df_negara %>%
+  left_join(
+    top_genre_tbl %>% select(negara, top_genre = genre, top_genre_total = jumlah),
+    by = "negara"
+  ) %>%
+  left_join(
+    top_rating_tbl %>% select(negara, dominant_rating = rating),
+    by = "negara"
+  ) %>%
+  mutate(
+    top_genre_pct = top_genre_total / total_rental * 100,
+    segmen = case_when(
+      age_index < 2.5 ~ "Muda",
+      age_index < 3.5 ~ "Campuran",
+      TRUE            ~ "Dewasa"
+    ),
+    segmen = factor(segmen, levels = c("Muda", "Campuran", "Dewasa"))
+  )
+
+df_genre <- df %>%
+  group_by(negara, genre) %>%
+  summarise(total = sum(total_rental), .groups = "drop") %>%
+  group_by(negara) %>%
+  mutate(pct = total / sum(total) * 100) %>%
+  ungroup()
+
+df_negara_cukup <- df_negara %>%
+  filter(total_rental >= 10, is.finite(age_index))
+
+tema_sp <- theme_minimal(base_size = 12) +
+  theme(
+    plot.title       = element_text(face = "bold", size = 15, color = "#1a1a1a",
+                                    margin = margin(b = 6)),
+    plot.subtitle    = element_text(color = "#555555", size = 11,
+                                    margin = margin(b = 14)),
+    legend.position  = "bottom",
+    legend.title     = element_text(face = "bold", size = 11),
+    axis.title       = element_text(face = "bold", size = 11),
+    panel.grid.minor = element_blank(),
+    panel.grid.major = element_line(color = "#eeeeee"),
+    plot.background  = element_rect(fill = "#ffffff", color = NA),
+    panel.background = element_rect(fill = "#ffffff", color = NA)
+  )
+```
+
+# Visualisasi Data
+
+<p class="sec-label">Eksplorasi Visual</p>
+
+## Distribusi Rating MPAA Secara Global
+
+```{r viz-rating}
+df_rating_global <- df %>%
+  group_by(rating) %>%
+  summarise(total = sum(total_rental), .groups = "drop") %>%
+  filter(total > 0) %>%
+  mutate(
+    rating = factor(rating, levels = c("G", "PG", "PG-13", "R", "NC-17")),
+    pct    = total / sum(total) * 100
+  )
+
+ggplot(df_rating_global, aes(x = rating, y = total, fill = rating)) +
+  geom_col(width = 0.6, show.legend = FALSE) +
+  geom_text(aes(label = paste0(format(total, big.mark = ","), "\n(", round(pct,1), "%)")),
+            vjust = -0.4, size = 3.6, fontface = "bold", color = "#1a1a1a") +
+  scale_fill_manual(values = warna_rating) +
+  scale_y_continuous(labels = comma, expand = expansion(mult = c(0, 0.18))) +
+  labs(
+    title    = "Distribusi Rating MPAA Secara Global",
+    subtitle = "Total transaksi rental berdasarkan rating film",
+    x = "Rating MPAA", y = "Jumlah Rental"
+  ) +
+  tema_sp
+```
+
+<div class="box-insight">
+📊 <strong>Interpretasi:</strong> Rating <strong>PG-13</strong> mendominasi secara global. Ini mengindikasikan pelanggan toko DVD Sakila cenderung menyewa film untuk penonton remaja hingga dewasa. Rating <strong>G</strong> memiliki pangsa terkecil.
+</div>
+
+## Distribusi Genre Film Secara Global
+
+```{r viz-genre}
+df_genre_global <- df %>%
+  group_by(genre) %>%
+  summarise(total = sum(total_rental), .groups = "drop") %>%
+  mutate(pct = total / sum(total) * 100)
+
+ggplot(df_genre_global, aes(x = reorder(genre, total), y = total, fill = total)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(aes(label = format(total, big.mark = ",")), hjust = -0.1, size = 3.3,
+            color = "#1a1a1a") +
+  coord_flip() +
+  scale_fill_gradient(low = "#b3c6f0", high = "#0F3D91") +
+  scale_x_discrete(expand = expansion(add = c(0.5, 0.5))) +
+  scale_y_continuous(labels = comma, expand = expansion(mult = c(0, 0.18))) +
+  labs(
+    title    = "Distribusi Genre Film Secara Global",
+    subtitle = "Diurutkan berdasarkan total transaksi rental",
+    x = "Genre", y = "Jumlah Rental"
+  ) +
+  tema_sp
+```
+
+<div class="box-insight">
+📊 <strong>Interpretasi:</strong> Genre <strong>Sports</strong>, <strong>Animation</strong>, dan <strong>Action</strong> mendominasi. Distribusi yang cukup merata menunjukkan koleksi toko beragam tanpa dominasi tunggal yang ekstrem.
+</div>
+
+## 15 Negara dengan Rental Tertinggi
+
+```{r viz-top-negara}
+top15 <- df_negara %>%
+  arrange(desc(total_rental)) %>%
+  slice_head(n = 15)
+
+ggplot(top15, aes(x = reorder(negara, total_rental), y = total_rental, fill = total_rental)) +
+  geom_col() +
+  geom_text(aes(label = format(total_rental, big.mark = ",")),
+            hjust = -0.1, size = 3.3, color = "#1a1a1a") +
+  coord_flip() +
+  scale_fill_gradient(low = "#b3c6f0", high = "#0F3D91", name = "Total Rental", labels = comma) +
+  scale_y_continuous(labels = comma, expand = expansion(mult = c(0, 0.22))) +
+  labs(
+    title    = "15 Negara dengan Rental Tertinggi",
+    subtitle = "Intensitas warna menunjukkan volume rental",
+    x = "Negara", y = "Total Rental"
+  ) +
+  tema_sp
+```
+
+<div class="box-insight">
+📊 <strong>Interpretasi:</strong> India dan China mencatatkan volume rental tertinggi, jauh melampaui negara lainnya. Meski demikian, seluruh 15 negara teratas berada dalam segmen Age Index <strong>Campuran</strong> — menunjukkan bahwa skala bisnis yang besar tidak berkaitan dengan kecenderungan rating tertentu.
+</div>
+
+## Age Index per Negara
+
+```{r viz-age-index, fig.height=9}
+ggplot(df_negara_cukup,
+       aes(x = reorder(negara, age_index), y = age_index,
+           color = age_index, size = total_rental)) +
+  geom_hline(yintercept = c(2.5, 3.5), linetype = "dashed",
+             color = "#cccccc", linewidth = 0.6) +
+  geom_point(alpha = 0.85) +
+  annotate("text", x = nrow(df_negara_cukup) * 0.97, y = 2.54,
+           label = "Batas Muda – Campuran",
+           hjust = 0, size = 3, color = "#888888") +
+  annotate("text", x = nrow(df_negara_cukup) * 0.97, y = 3.54,
+           label = "Batas Campuran – Dewasa",
+           hjust = 0, size = 3, color = "#888888") +
+  coord_flip() +
+  scale_color_gradient(low = "#b3c6f0", high = "#D52B1E",
+                       name = "Age Index", limits = c(1, 5)) +
+  scale_size_continuous(name = "Total Rental", labels = comma, range = c(2, 11)) +
+  scale_y_continuous(limits = c(1, 5.5), breaks = 1:5) +
+  labs(
+    title    = "Age Index per Negara",
+    subtitle = "Semakin tinggi AI, semakin besar kecenderungan menonton film dewasa",
+    x = "Negara", y = "Age Index (1 = termuda  ·  5 = tertua)"
+  ) +
+  tema_sp
+```
+
+<div class="box-insight">
+📊 <strong>Interpretasi:</strong> Seluruh negara berada dalam rentang AI 2.5–3.5 dan masuk ke segmen <strong>Campuran</strong>. Tidak ada satu pun negara yang masuk segmen Muda (AI &lt; 2.5) atau Dewasa (AI ≥ 3.5), menunjukkan bahwa kecenderungan usia penonton bersifat sangat homogen secara global.
+</div>
+
+## Heatmap Genre per 20 Negara Teratas
+
+```{r viz-heatmap, fig.height=8}
+top20_negara <- df_negara %>%
+  arrange(desc(total_rental)) %>%
+  slice_head(n = 20) %>%
+  pull(negara)
+
+df_heat <- df_genre %>% filter(negara %in% top20_negara)
+
+ggplot(df_heat, aes(x = genre, y = negara, fill = pct)) +
+  geom_tile(color = "white", linewidth = 0.35) +
+  scale_fill_gradient2(
+    low      = "#ffffff",
+    mid      = "#b3c6f0",
+    high     = "#D52B1E",
+    midpoint = 8,
+    name     = "% Rental",
+    labels   = function(x) paste0(round(x, 1), "%")
+  ) +
+  labs(
+    title    = "Heatmap Genre per Negara (Top 20 Negara)",
+    subtitle = "Intensitas warna menunjukkan proporsi rental genre terhadap total rental negara",
+    x = "Genre", y = "Negara"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    axis.text.x   = element_text(angle = 45, hjust = 1, size = 9),
+    axis.text.y   = element_text(size = 9),
+    plot.title    = element_text(face = "bold", size = 14, color = "#1a1a1a"),
+    plot.subtitle = element_text(color = "#555555"),
+    legend.position = "right",
+    panel.grid    = element_blank()
+  )
+```
+
+<div class="box-insight">
+📊 <strong>Interpretasi:</strong> Distribusi genre antar negara relatif homogen. Tidak ada dominasi ekstrem satu genre pada satu negara. Beberapa negara memperlihatkan sedikit kecenderungan pada genre <strong>Sports</strong> atau <strong>Action</strong>.
+</div>
+
+---
+
+# Analisis Statistik
+
+<p class="sec-label">Uji Statistik</p>
+
+## Statistik Deskriptif Age Index
+
+```{r statistik-deskriptif}
+stats_ai <- df_negara_cukup %>%
+  summarise(
+    Mean   = mean(age_index,   na.rm = TRUE),
+    Median = median(age_index, na.rm = TRUE),
+    Min    = min(age_index,    na.rm = TRUE),
+    Max    = max(age_index,    na.rm = TRUE),
+    SD     = sd(age_index,     na.rm = TRUE),
+    IQR    = IQR(age_index,    na.rm = TRUE)
+  ) %>%
+  pivot_longer(everything(), names_to = "Statistik", values_to = "Nilai") %>%
+  mutate(Nilai = round(Nilai, 3))
+
+kbl(stats_ai, align = c("l", "r"),
+    caption = "Tabel 1. Statistik Deskriptif Age Index antar Negara") %>%
+  kable_styling(
+    bootstrap_options = c("striped", "hover", "bordered"),
+    full_width = FALSE, position = "left"
+  ) %>%
+  column_spec(1, bold = TRUE) %>%
+  column_spec(2, color = "#0F3D91", bold = TRUE)
+```
+
+<div class="box-insight">
+📊 <strong>Interpretasi:</strong> Rata-rata dan median Age Index mendekati 3.0, mengonfirmasi bahwa rating <strong>PG-13</strong> paling representatif secara global. Standar deviasi kecil menunjukkan distribusi AI cukup seragam antar negara.
+</div>
+
+## Korelasi Spearman: Age Index vs Total Rental
+
+- $H_0$: $\rho_s = 0$ — tidak ada korelasi monoton antara AI dan volume rental
+- $H_1$: $\rho_s \neq 0$ — terdapat korelasi monoton
+
+```{r uji-spearman}
+df_cor <- df_negara_cukup %>%
+  filter(is.finite(age_index), is.finite(total_rental))
+
+if (nrow(df_cor) >= 5) {
+  cor_test <- cor.test(df_cor$age_index, df_cor$total_rental,
+                       method = "spearman", exact = FALSE)
+
+  tibble(
+    Statistik = c("Spearman rho (ρ)", "S statistic", "p-value"),
+    Nilai     = c(round(cor_test$estimate, 4),
+                  round(cor_test$statistic, 2),
+                  ifelse(cor_test$p.value < 0.001, "< 0.001",
+                         round(cor_test$p.value, 4)))
+  ) %>%
+    kbl(align = c("l", "r"),
+        caption = "Tabel 2. Hasil Uji Korelasi Spearman") %>%
+    kable_styling(
+      bootstrap_options = c("striped", "hover", "bordered"),
+      full_width = FALSE, position = "left"
+    )
+} else {
+  cat("Data tidak cukup untuk uji korelasi Spearman (minimal 5 observasi).")
+}
+```
+
+<div class="box-insight">
+📊 <strong>Interpretasi:</strong> Nilai $\rho_s$ mendekati 0 menunjukkan tidak ada korelasi monoton kuat antara Age Index dan volume rental. Preferensi usia penonton bersifat independen dari skala bisnis toko di tiap negara.
+</div>
+
+---
+
+# Tabel Ringkasan Negara
+
+```{r tabel-ringkasan}
+df_negara %>%
+  arrange(desc(total_rental)) %>%
+  slice_head(n = 20) %>%
+  mutate(
+    age_index     = round(age_index, 2),
+    revenue       = paste0("$", format(round(revenue, 0), big.mark = ",")),
+    top_genre_pct = paste0(round(top_genre_pct, 1), "%"),
+    total_rental  = format(total_rental, big.mark = ",")
+  ) %>%
+  select(
+    Negara         = negara,
+    `Total Rental` = total_rental,
+    Revenue        = revenue,
+    `Age Index`    = age_index,
+    Segmen         = segmen,
+    `Top Genre`    = top_genre,
+    `% Dominasi`   = top_genre_pct,
+    `Rating Dom.`  = dominant_rating
+  ) %>%
+  kbl(align = c("l","r","r","c","c","l","r","c"),
+      caption = "Tabel 2. Ringkasan 20 Negara dengan Total Rental Tertinggi") %>%
+  kable_styling(
+    bootstrap_options = c("striped", "hover", "bordered", "responsive"),
+    full_width = TRUE
+  ) %>%
+  column_spec(1, bold = TRUE) %>%
+  column_spec(4, color = "#0F3D91", bold = TRUE)
+```
+
+---
+
+# Kesimpulan
+
+Analisis terhadap data rental DVD Sakila menunjukkan bahwa preferensi film pelanggan secara global bersifat homogen dan seimbang. Dari sisi rating MPAA, **PG-13** mendominasi seluruh transaksi rental, mengindikasikan bahwa pasar terbesar adalah penonton remaja hingga dewasa muda, sementara rating G memiliki pangsa terkecil. Pada dimensi genre, **Sports**, **Animation**, dan **Action** menjadi yang paling banyak disewa secara global, namun distribusi antar genre relatif merata — tidak ada satu genre pun yang mendominasi secara absolut. Pola ini terkonfirmasi pada level per-negara melalui heatmap 20 negara teratas, yang menunjukkan tidak ada dominasi genre ekstrem di negara manapun.
+
+Temuan paling menonjol dari analisis Age Index adalah bahwa **seluruh negara tanpa terkecuali berada dalam segmen Campuran** (AI 2.5–3.5). Tidak ada negara yang dikategorikan sebagai segmen Muda maupun Dewasa, bahkan di antara negara-negara dengan volume rental tertinggi seperti India dan China sekalipun. Hal ini dipertegas oleh statistik deskriptif yang menunjukkan rata-rata dan median AI mendekati nilai 3.0 dengan standar deviasi yang sangat kecil — mencerminkan keseragaman kecenderungan usia penonton di seluruh dunia.
+
+Dari sisi analisis statistik, uji Korelasi Spearman antara Age Index dan volume rental menghasilkan nilai ρ mendekati nol, yang berarti **tidak terdapat hubungan monoton** antara kecenderungan usia penonton suatu negara dan skala bisnis rental-nya. Secara keseluruhan, ketiga tujuan analisis terjawab: distribusi genre dan rating bersifat merata tanpa dominasi tunggal, Age Index terukur dan konsisten di kisaran PG-13 untuk semua negara, dan perbandingan antar negara mengonfirmasi bahwa segmentasi penonton tidak bervariasi secara signifikan secara global. Implikasinya, strategi koleksi yang beragam lintas genre dan rating adalah pendekatan yang sudah tepat untuk melayani pasar dengan karakteristik seragam ini.
+
+<div class="box-warning">
+⚠️ <strong>Keterbatasan:</strong> Rating MPAA adalah proksi usia, bukan usia asli pelanggan. Data bersifat historis dan tidak mencerminkan tren terkini.
+</div>
